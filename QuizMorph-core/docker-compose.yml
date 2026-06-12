@@ -1,0 +1,58 @@
+# Dev infrastructure for QuizMorph-core.
+# `docker compose up -d postgres redis` is enough for local API dev;
+# the extractor + ollama profiles are optional (run them natively if you prefer).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quizmorph
+      POSTGRES_PASSWORD: quizmorph
+      POSTGRES_DB: quizmorph
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quizmorph"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+  # Optional: run the Python extractor in a container instead of natively.
+  extractor:
+    profiles: ["extractor"]
+    build:
+      context: .
+      dockerfile: extractor/Dockerfile
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5vl:7b}
+      OCR_MODE: ${OCR_MODE:-auto}
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Optional: local vision LLM. You still need to `ollama pull qwen2.5vl:7b`.
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+
+volumes:
+  pgdata:
+  redisdata:
+  ollamadata:

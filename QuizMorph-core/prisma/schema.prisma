@@ -1,0 +1,142 @@
+// QuizMorph data model — see CLAUDE.md §6.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String     @id @default(uuid())
+  email              String     @unique
+  name               String?
+  picture            String?
+  googleId           String     @unique
+  googleRefreshToken String? // for Forms + Drive on the user's behalf
+  createdAt          DateTime   @default(now())
+  documents          Document[]
+}
+
+enum DocStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Document {
+  id           String          @id @default(uuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  originalName String
+  storagePath  String
+  status       DocStatus       @default(UPLOADED)
+  pageCount    Int             @default(0)
+  // free-text progress fields surfaced by /status
+  progress     Int             @default(0) // 0..100
+  statusMessage String?
+  progressInfo Json?           // live per-page progress {total,pages,done,inflight}
+  error        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  passages     Passage[]
+  questions    Question[]
+  assets       Asset[]
+  forms        GeneratedForm[]
+
+  @@index([userId])
+}
+
+model Passage {
+  id         String      @id @default(uuid())
+  documentId String
+  document   Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  order      Int
+  text       String      @db.Text
+  questions  Question[]
+  assetLinks AssetLink[]
+
+  @@index([documentId])
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  PARAGRAPH
+  NUMERIC
+  MATCHING
+  UNKNOWN
+}
+
+model Question {
+  id          String       @id @default(uuid())
+  documentId  String
+  document    Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  passageId   String?
+  passage     Passage?     @relation(fields: [passageId], references: [id], onDelete: SetNull)
+  order       Int
+  type        QuestionType
+  text        String       @db.Text
+  options     Json         @default("[]") // array of { label, text }
+  answerKey   String? // letter, value, or free text
+  explanation String?      @db.Text
+  metadata    Json         @default("{}") // sourcePage, bbox, confidence, edited, etc.
+  assetLinks  AssetLink[]
+
+  @@index([documentId])
+  @@index([passageId])
+}
+
+enum AssetKind {
+  FIGURE
+  DIAGRAM
+  CHART
+  TABLE_IMAGE
+  PAGE_SNAPSHOT
+}
+
+model Asset {
+  id          String      @id @default(uuid())
+  documentId  String
+  document    Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  kind        AssetKind   @default(FIGURE)
+  storagePath String // cropped PNG on disk/S3
+  page        Int
+  bbox        Json // [x0,y0,x1,y1] in PDF coords
+  driveFileId String? // set after upload to Google Drive
+  links       AssetLink[]
+
+  @@index([documentId])
+}
+
+model AssetLink {
+  id         String    @id @default(uuid())
+  assetId    String
+  asset      Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  questionId String?
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  passageId  String?
+  passage    Passage?  @relation(fields: [passageId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([questionId])
+  @@index([passageId])
+}
+
+model GeneratedForm {
+  id            String   @id @default(uuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  googleFormId  String?
+  formUrl       String?
+  editUrl       String?
+  timerSeconds  Int? // null = no timer
+  timerProvider String? // 'quilgo' | 'custom' | null
+  createdAt     DateTime @default(now())
+
+  @@index([documentId])
+}

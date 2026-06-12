@@ -1,0 +1,8 @@
+# Optional OCR engines for scanned PDFs (CLAUDE.md §8 step 3).
+# Install with: ./.venv/bin/pip install -r requirements-ocr.txt
+#
+# PaddleOCR is the primary engine (better on tables/diagrams/Arabic).
+# pytesseract is a lighter fallback but needs the system `tesseract` binary.
+paddleocr==2.9.0
+paddlepaddle==2.6.2
+pytesseract==0.3.13

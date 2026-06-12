@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+storage/
+*.log
+
+# Python extractor
+extractor/.venv/
+extractor/__pycache__/
+extractor/app/__pycache__/
+**/__pycache__/
+*.pyc
