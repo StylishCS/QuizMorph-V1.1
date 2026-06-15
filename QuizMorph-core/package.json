@@ -15,8 +15,8 @@
     "prisma:studio": "dotenv -e .env -- prisma studio",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down",
-    "extractor:setup": "cd extractor && python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt",
-    "extractor:dev": "cd extractor && ./.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    "extractor:setup": "node scripts/extractor.mjs setup",
+    "extractor:dev": "node scripts/extractor.mjs dev"
   },
   "dependencies": {
     "@fastify/multipart": "^8.3.0",

@@ -29,8 +29,8 @@ npm run prisma:migrate        # creates the schema
 
 # Python extractor (its own venv)
 npm run extractor:setup       # creates extractor/.venv + installs requirements
-# optional OCR for scanned PDFs:
-#   ./extractor/.venv/bin/pip install -r extractor/requirements-ocr.txt
+# optional OCR for scanned PDFs (use Scripts\pip on Windows):
+#   extractor/.venv/bin/pip install -r extractor/requirements-ocr.txt
 ```
 
 ## Run (three processes)
